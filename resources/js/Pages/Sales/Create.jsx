@@ -4,7 +4,7 @@ import ItemsEditor from '../../Components/ItemsEditor';
 import { PageHead, PaymentToggle } from '../../Components/ui';
 
 export default function SalesCreate() {
-    const { today } = usePage().props;
+    const { todayDate: today } = usePage().props;
     const [rows, setRows] = useState([]);
     const form = useForm({ sold_on: today, customer: '', payment_method: 'cash', discount: '0.00', note: '', items: [] });
     const set = (key) => (e) => form.setData(key, e.target.value);

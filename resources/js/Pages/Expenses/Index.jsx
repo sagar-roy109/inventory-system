@@ -5,7 +5,7 @@ import { fdate, useMoney } from '../../lib';
 
 export default function ExpensesIndex({ expenses, total, categories, editing, filters }) {
     const money = useMoney();
-    const { today } = usePage().props;
+    const { todayDate: today } = usePage().props;
     const blank = { spent_on: today, category: '', amount: '', payment_method: 'cash', note: '' };
     const form = useForm(blank);
     const set = (key) => (e) => form.setData(key, e.target.value);

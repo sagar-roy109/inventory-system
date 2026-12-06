@@ -4,7 +4,7 @@ import ItemsEditor from '../../Components/ItemsEditor';
 import { PageHead, PaymentToggle } from '../../Components/ui';
 
 export default function PurchasesCreate() {
-    const { today } = usePage().props;
+    const { todayDate: today } = usePage().props;
     const [rows, setRows] = useState([]);
     const form = useForm({ purchased_on: today, supplier: '', payment_method: 'cash', note: '', items: [] });
     const set = (key) => (e) => form.setData(key, e.target.value);

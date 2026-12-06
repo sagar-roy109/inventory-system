@@ -208,7 +208,8 @@ check($res['status'] === 422, 'non-image upload is rejected', $res['status']);
 $lookup = request('GET', '/products/lookup?q=linen', ['headers' => ['Accept: application/json']]);
 check(($lookup['json'][0]['name'] ?? '') === 'Linen Shirt', 'product picker search works', $lookup['body']);
 
-$today = $first['props']['today'] ?? date('Y-m-d');
+$today = $first['props']['todayDate'] ?? '';
+check(preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $today) === 1, 'today\'s date is shared with React', $today);
 $p = submit('POST', '/purchases', ['purchased_on' => $today, 'supplier' => 'Mill House', 'payment_method' => 'card', 'note' => '', 'items' => [['product_id' => 1, 'qty' => 10, 'price' => '12.00']]]);
 check($p['component'] === 'Purchases/Index' && (float) ($p['props']['total'] ?? 0) === 120.0, 'purchase recorded (10 x 12.00)', $p['props']['errors'] ?? $p['props']['total'] ?? null);
 
@@ -270,7 +271,7 @@ check(request('GET', '/products')['status'] === 302, 'pages are closed when sign
 $p = submit('POST', '/login', ['email' => 'second@example.com', 'password' => 'wrong-password', 'remember' => false]);
 check($p['component'] === 'Auth/Login' && isset($p['props']['errors']['email']), 'wrong password is refused');
 $p = submit('POST', '/login', ['email' => 'second@example.com', 'password' => 'password456', 'remember' => false]);
-check($p['component'] === 'Dashboard' && ($p['props']['auth']['user']['name'] ?? '') === 'Second Admin', 'second admin can sign in');
+check($p['component'] === 'Products/Index' && ($p['props']['auth']['user']['name'] ?? '') === 'Second Admin', 'second admin can sign in and lands on the page they asked for', $p['component']);
 submit('POST', '/logout');
 
 echo "\n$checks checks, $failures failed\n";

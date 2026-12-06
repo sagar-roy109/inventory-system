@@ -15,7 +15,7 @@ function Stat({ label, value, sub, tone }) {
 
 export default function Dashboard({ today, month, monthLabel, chart, top, low, lowCount, recent, stockValue, stockUnits, productCount }) {
     const money = useMoney();
-    const { store, today: todayDate } = usePage().props;
+    const { store, todayDate } = usePage().props;
 
     return (
         <>

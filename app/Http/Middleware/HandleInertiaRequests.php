@@ -23,7 +23,8 @@ class HandleInertiaRequests extends Middleware
                 'name' => is_installed() ? setting('store_name', 'Clothing Store') : 'Clothing Store',
                 'currency' => is_installed() ? setting('currency', '$') : '$',
             ],
-            'today' => fn () => now()->toDateString(),
+            // Named todayDate because the dashboard has its own "today" figures.
+            'todayDate' => fn () => now()->toDateString(),
             'flash' => fn () => ['ok' => $request->session()->get('ok')],
         ];
     }
