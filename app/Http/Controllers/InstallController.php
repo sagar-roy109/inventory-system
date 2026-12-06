@@ -90,8 +90,9 @@ class InstallController extends Controller
         );
 
         // 4. Remember the database details for every later request.
+        // APP_NAME is left alone on purpose: the login cookie is named after it, so changing it
+        // here would sign the new admin straight out again. The store name lives in Settings.
         $env = [
-            'APP_NAME' => $data['store_name'],
             'APP_URL' => $request->root(),
             'DB_CONNECTION' => $data['db_type'],
         ];

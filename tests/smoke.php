@@ -50,6 +50,7 @@ function request(string $method, string $path, array $o = []): array
     $headers = $o['headers'] ?? [];
     if (! empty($o['inertia'])) {
         $headers[] = 'X-Inertia: true';
+        $headers[] = 'Accept: text/html, application/xhtml+xml';
         $headers[] = 'X-Requested-With: XMLHttpRequest';
         if ($version) {
             $headers[] = 'X-Inertia-Version: '.$version;
