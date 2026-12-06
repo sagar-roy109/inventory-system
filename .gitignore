@@ -1,0 +1,10 @@
+/vendor
+/node_modules
+/public/build
+/public/hot
+/.env
+/storage/installed
+/database/*.sqlite*
+composer.lock
+package-lock.json
+.DS_Store

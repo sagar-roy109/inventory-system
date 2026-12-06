@@ -1,0 +1,104 @@
+name: Build, test and deploy
+
+# Every push to "main":
+#   1. installs Laravel (vendor) and builds the React screens,
+#   2. installs the app on a throw-away database and tests it, including in a real browser,
+#   3. publishes the ready-to-run result to the "deploy" branch.
+# Hostinger is connected to the "deploy" branch and pulls it automatically.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: gd, pdo_sqlite, pdo_mysql, mbstring, fileinfo, exif
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Laravel
+        run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+
+      - name: Build the React screens
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Test the app end to end
+        run: |
+          rsync -a --exclude node_modules --exclude .git ./ /tmp/app/
+          cd /tmp/app
+          php -S 127.0.0.1:8123 -t public server.php > /tmp/server.log 2>&1 &
+          sleep 2
+          php tests/smoke.php http://127.0.0.1:8123
+
+      - name: Test the screens in a browser
+        run: |
+          mkdir /tmp/browser && cd /tmp/browser
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+          cp "$GITHUB_WORKSPACE/tests/browser.mjs" .
+          node browser.mjs http://127.0.0.1:8123 /tmp/smoke-photo.png
+
+      - name: Show logs if a test failed
+        if: failure()
+        run: |
+          tail -n 60 /tmp/server.log || true
+          head -c 6000 /tmp/app/storage/logs/laravel.log || true
+
+      - name: Publish the deploy branch
+        if: github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          REMOTE="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+          # Keep the deploy branch's history so Hostinger can simply pull.
+          if git ls-remote --exit-code --heads "$REMOTE" deploy > /dev/null 2>&1; then
+            git clone --quiet --depth 1 --branch deploy "$REMOTE" /tmp/deploy
+          else
+            mkdir /tmp/deploy
+            git -C /tmp/deploy init --quiet -b deploy
+            git -C /tmp/deploy remote add origin "$REMOTE"
+          fi
+
+          rsync -a --delete \
+            --exclude '/.git' --exclude '/.github' --exclude '/node_modules' \
+            --exclude '/tests' --exclude '/.gitignore' \
+            ./ /tmp/deploy/
+
+          # On the server these are created by the installer and must never be overwritten.
+          printf '/.env\n/storage/installed\n/database/*.sqlite*\n' > /tmp/deploy/.gitignore
+
+          cd /tmp/deploy
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed, the deploy branch is already up to date."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet -m "Deploy ${GITHUB_SHA::7}"
+          git push --quiet origin deploy
+          echo "Published $(git rev-parse --short HEAD) to the deploy branch."

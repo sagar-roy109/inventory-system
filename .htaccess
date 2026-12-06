@@ -1,0 +1,10 @@
+# Lets you upload the whole folder to your web root (like WordPress).
+# Every request is sent into /public, so .env and the app code stay private.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<FilesMatch "^\.env|composer\.(json|lock)$|artisan$">
+    Require all denied
+</FilesMatch>
